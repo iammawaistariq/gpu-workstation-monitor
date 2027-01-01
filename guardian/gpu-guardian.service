@@ -1,10 +1,13 @@
 [Unit]
 Description=GPU Safety Guardian
-After=multi-user.target
+After=display-manager.service
+Wants=display-manager.service
 ConditionPathExists=/usr/bin/nvidia-smi
 
 [Service]
 Type=simple
+ExecStartPre=/bin/sleep 5
+ExecStartPre=/usr/bin/timeout 10 /usr/bin/nvidia-smi -L
 ExecStart=__GPU_MONITOR_INSTALL_DIR__/scripts/gpu_guardian_daemon.sh
 
 Restart=always
@@ -12,8 +15,7 @@ RestartSec=5
 
 User=root
 Group=root
-
 NoNewPrivileges=true
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target
