@@ -291,7 +291,7 @@ do
 
 
     # CRITICAL WARNING
-    elif [ "$TEMP" -ge 87 ] || \
+    elif [ "$TEMP" -ge 89 ] || \
          [ "$VRAM_PERCENT" -ge 95 ] || \
          [ "$POWER_INT" -ge 72 ]; then
 
@@ -299,7 +299,7 @@ do
 
 
     # WARNING
-    elif [ "$TEMP" -ge 85 ] || \
+    elif [ "$TEMP" -ge 87 ] || \
          [ "$VRAM_PERCENT" -ge 85 ] || \
          [ "$POWER_INT" -ge 70 ]; then
 
