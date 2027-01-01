@@ -191,17 +191,17 @@ groups:
       ##################################################
       # 10. HIGH GPU TEMPERATURE
       #
-      # 85C - 86C
+      # 87C - 89C
       ##################################################
 
       - record: gpu_status_high_temperature
         expr: |
           (
-            DCGM_FI_DEV_GPU_TEMP{job="dcgm",gpu="0"} >= bool 85
+            DCGM_FI_DEV_GPU_TEMP{job="dcgm",gpu="0"} >= bool 87
           )
           *
           (
-            DCGM_FI_DEV_GPU_TEMP{job="dcgm",gpu="0"} < bool 87
+            DCGM_FI_DEV_GPU_TEMP{job="dcgm",gpu="0"} < bool 90
           )
 
 
@@ -322,7 +322,11 @@ groups:
 
           +
 
-          30 *
+          (
+            30 + 5 *
+            (DCGM_FI_DEV_GPU_TEMP{job="dcgm",gpu="0"} >= bool 89)
+          )
+          *
           (1 - gpu_status_emergency)
           *
           (1 - gpu_status_possible_thermal_throttling)
@@ -370,7 +374,7 @@ groups:
             -
             clamp_min(
               (
-                DCGM_FI_DEV_GPU_TEMP{job="dcgm",gpu="0"} - 80
+                DCGM_FI_DEV_GPU_TEMP{job="dcgm",gpu="0"} - 86
               ) * 5,
               0
             )
@@ -397,6 +401,8 @@ groups:
           100
           -
           15 * (gpu_status_code == bool 30)
+          -
+          25 * (gpu_status_code == bool 35)
           -
           25 * (gpu_status_code == bool 40)
           -

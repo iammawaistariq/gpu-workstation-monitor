@@ -43,7 +43,7 @@ get_active_user()
     ACTIVE_UID=""
     ACTIVE_DISPLAY=""
 
-    while read -r SESSION UID USER SEAT TTY
+    while read -r SESSION SESSION_UID USER SEAT TTY
     do
         [ -z "$SESSION" ] && continue
 
@@ -54,7 +54,7 @@ get_active_user()
            { [ "$TYPE" = "x11" ] || [ "$TYPE" = "wayland" ]; }; then
 
             ACTIVE_USER="$USER"
-            ACTIVE_UID="$UID"
+            ACTIVE_UID="$SESSION_UID"
 
             ACTIVE_DISPLAY=$(loginctl show-session "$SESSION" \
                 -p Display --value 2>/dev/null)
@@ -172,12 +172,12 @@ find_gpu_target()
 
         PID=$(echo "$PID" | xargs)
         MEMORY=$(echo "$MEMORY" | xargs)
-        PROCESS=$(echo "$PROCESS" | xargs)
+        PROCESS=$(printf "%s" "$PROCESS" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 
         MEM_VALUE=$(echo "$MEMORY" | awk '{print $1}')
 
-        [ -z "$PID" ] && continue
-        [ -z "$MEM_VALUE" ] && continue
+        [[ "$PID" =~ ^[0-9]+$ ]] || continue
+        [[ "$MEM_VALUE" =~ ^[0-9]+$ ]] || continue
 
         # Ignore small desktop GPU allocations
         if [ "$MEM_VALUE" -lt 500 ]; then
@@ -251,22 +251,25 @@ do
         --format=csv,noheader,nounits 2>/dev/null | head -1)
 
 
-    # Skip iteration if NVIDIA returned invalid data
-    if [ -z "$TEMP" ] || [ -z "$POWER" ] || [ -z "$VRAM" ]; then
+    # Validate GPU metrics before calculations
+    if ! [[ "$TEMP" =~ ^[0-9]+$ ]] || \
+       ! [[ "$POWER" =~ ^[0-9]+([.][0-9]+)?$ ]] || \
+       ! [[ "$VRAM" =~ ^[[:space:]]*([0-9]+)[[:space:]]*,[[:space:]]*([0-9]+)[[:space:]]*$ ]]; then
 
-        echo "$(date) ERROR unable to read GPU metrics" >> "$LOG"
-
+        echo "$(date) GPU unavailable or invalid metrics" >> "$LOG"
         sleep 5
         continue
-
     fi
 
+    USED="${BASH_REMATCH[1]}"
+    TOTAL="${BASH_REMATCH[2]}"
 
-    USED=$(echo "$VRAM" | awk -F',' '{print $1}' | xargs)
-    TOTAL=$(echo "$VRAM" | awk -F',' '{print $2}' | xargs)
+    if [ "$TOTAL" -le 0 ]; then
+        sleep 5
+        continue
+    fi
 
     VRAM_PERCENT=$((USED * 100 / TOTAL))
-
     POWER_INT=${POWER%.*}
 
 
@@ -288,7 +291,7 @@ do
 
 
     # CRITICAL WARNING
-    elif [ "$TEMP" -ge 87 ] || \
+    elif [ "$TEMP" -ge 89 ] || \
          [ "$VRAM_PERCENT" -ge 95 ] || \
          [ "$POWER_INT" -ge 72 ]; then
 
@@ -296,7 +299,7 @@ do
 
 
     # WARNING
-    elif [ "$TEMP" -ge 85 ] || \
+    elif [ "$TEMP" -ge 87 ] || \
          [ "$VRAM_PERCENT" -ge 85 ] || \
          [ "$POWER_INT" -ge 70 ]; then
 
